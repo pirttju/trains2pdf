@@ -84,7 +84,12 @@ def compile_book(gtfs_path: str = "gtfs-passenger-stops.zip", lang: str = "fi",
 
     print(f"\n--- Compiling Timetable Book [{lang.upper()}] ---")
     w_start, w_end = importer.window
-    validity_str = f"{w_start.strftime('%d.%m.%Y')} – {w_end.strftime('%d.%m.%Y')}" if w_start and w_end else ""
+
+    validity_str = ""
+    if w_start and w_end:
+        str_start = f"{w_start.day}.{w_start.month}.{w_start.year}"
+        str_end = f"{w_end.day}.{w_end.month}.{w_end.year}"
+        validity_str = f"{str_start} – {str_end}"
 
     if routes is None:
         routes = load_routes(
