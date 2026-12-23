@@ -4,6 +4,10 @@ Tekee rautateiden kaukoliikenteen aikataulukirjat (PDF, suomi ja ruotsi) Digitra
 
 ## Käyttö
 
+Ohjelmassa käytetään IBM Plex Sans -fonttia (https://www.ibm.com/plex/). Lataa fontit @ibm/plex-sans ja @ibm/plex-sans-condensed (https://github.com/IBM/plex/releases), ja sijoita .ttf tiedostot ./fonts hakemistoon.
+
+Python-kirjastojen asennus ja käyttö:
+
 ```bash
 pip install -r requirements.txt
 python main.py                                   # molemmat kielet, oletuskausi

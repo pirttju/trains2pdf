@@ -589,7 +589,7 @@ class TimetableBookRenderer:
                     self._draw_type_badge(tx, ly, k, 1.25)
                 elif b.get("styled_keys") and k in sc.STYLED_TRAIN_TYPES:
                     c.setFillColor(sc.COLOR_TEXT_BLACK)
-                    c.setFont(sc.FONT_CONDENSED_ITALIC, fs + 1)
+                    c.setFont(sc.FONT_CONDENSED_BOLD_ITALIC, fs + 1)
                     c.drawString(tx, ly, k)
                 else:
                     c.setFillColor(sc.COLOR_FEEDER_RED if k == b.get(
@@ -798,7 +798,7 @@ class TimetableBookRenderer:
         badge = logo is None and ttype in sc.BADGE_TRAIN_TYPES
         styled = logo is None and not badge and ttype in sc.STYLED_TRAIN_TYPES
         plain = not (logo or badge or styled)
-        tfont, tsize = (sc.FONT_CONDENSED_ITALIC, sc.TRAIN_TYPE_SIZE) if styled else (
+        tfont, tsize = (sc.FONT_CONDENSED_BOLD_ITALIC, sc.TRAIN_TYPE_SIZE) if styled else (
             sc.FONT_CONDENSED, fs)
         space = c.stringWidth(" ", sc.FONT_CONDENSED, fs)
         gap = space if plain else 1.2
@@ -1060,7 +1060,7 @@ class TimetableBookRenderer:
         for s_idx, row_cfg in enumerate(rows):
             is_conn = row_cfg.is_connection
             color = sc.COLOR_FEEDER_RED if is_conn else sc.COLOR_TEXT_BLACK
-            font = sc.FONT_CONDENSED_ITALIC if is_conn else sc.FONT_CONDENSED_BOLD
+            font = sc.FONT_CONDENSED_BOLD_ITALIC if is_conn else sc.FONT_CONDENSED_BOLD
             y = baselines[s_idx]
             c.setFillColor(color)
 
@@ -1156,7 +1156,7 @@ class TimetableBookRenderer:
 
         if not columns:
             c.setFillColor(sc.COLOR_TEXT_BLACK)
-            c.setFont(sc.FONT_CONDENSED_ITALIC, 9)
+            c.setFont(sc.FONT_CONDENSED_BOLD_ITALIC, 9)
             c.drawString(first_col_x + 8, header_rule_y +
                          20, self.t["no_trains"])
 

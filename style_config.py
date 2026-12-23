@@ -142,11 +142,11 @@ FOOTNOTE_MARK_RADIUS = 2.8
 # ---------------------------------------------------------------- fonts
 _FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
 _FONTS = {
-    "HelveticaNeue-Roman": "Helvetica 55 Roman Regular.ttf",
-    "Helvetica75-Bold": "Helvetica75 Bold.ttf",
-    "Helvetica57-Condensed": "Helvetica57-Condensed Roman.ttf",
-    "Helvetica77-CondensedBold": "Helvetica77-Condensed Bold.ttf",
-    "Helvetica77-CondensedBoldObl": "Helvetica77-Condensed BoldItalic.ttf"
+    "IBMPlexSans-Text": "IBMPlexSans-Text.ttf",
+    "IBMPlexSans-Bold": "IBMPlexSans-Bold.ttf",
+    "IBMPlexSansCondensed-Text": "IBMPlexSansCondensed-Text.ttf",
+    "IBMPlexSansCondensed-Bold": "IBMPlexSansCondensed-Bold.ttf",
+    "IBMPlexSansCondensed-BoldItalic": "IBMPlexSansCondensed-BoldItalic.ttf"
 }
 
 
@@ -159,16 +159,16 @@ def _register_fonts() -> bool:
         return True
     except Exception as exc:  # missing/broken font files
         print(
-            f"[WARN] Condensed fonts not available ({exc}); using Helvetica.")
+            f"[WARN] IBM Plex Sans fonts not available ({exc}); using Helvetica.")
         return False
 
 
 if _register_fonts():
-    FONT_BODY = "HelveticaNeue-Roman"
-    FONT_BODY_BOLD = "Helvetica75-Bold"
-    FONT_CONDENSED = "Helvetica57-Condensed"
-    FONT_CONDENSED_BOLD = "Helvetica77-CondensedBold"
-    FONT_CONDENSED_ITALIC = "Helvetica77-CondensedBoldObl"
+    FONT_BODY = "IBMPlexSans-Text"
+    FONT_BODY_BOLD = "IBMPlexSans-Bold"
+    FONT_CONDENSED = "IBMPlexSansCondensed-Text"
+    FONT_CONDENSED_BOLD = "IBMPlexSansCondensed-Bold"
+    FONT_CONDENSED_BOLD_ITALIC = "IBMPlexSansCondensed-BoldItalic"
 else:
     FONT_BODY = "Helvetica"
     FONT_BODY_BOLD = "Helvetica-Bold"
