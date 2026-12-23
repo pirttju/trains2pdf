@@ -22,6 +22,8 @@ from renderer import TimetableBookRenderer
 
 ROUTES_FILE = os.path.join(os.path.dirname(
     os.path.abspath(__file__)), "routes.json")
+STYLE_FILE = os.path.join(os.path.dirname(
+    os.path.abspath(__file__)), "style.json")
 
 
 def load_routes(path: str = ROUTES_FILE) -> List[RouteDefinition]:
@@ -64,15 +66,18 @@ def validate_routes(routes: List[RouteDefinition], station_names: Dict[str, Dict
                 f"[WARN] Table {r.table_id}: unknown station codes {missing}")
 
 
-def compile_book(gtfs_path: str = "gtfs-passenger-stops.zip", lang: str = "fi",
+def compile_book(gtfs_path: str = "gtfs.zip", lang: str = "fi",
                  output_pdf: Optional[str] = None, importer: Optional[GTFSImporter] = None,
                  all_trips: Optional[List[TrainTrip]] = None,
                  start: Optional[date] = None, end: Optional[date] = None,
                  routes: Optional[List[RouteDefinition]] = None,
                  routes_path: Optional[str] = None, drop_empty: bool = True,
-                 map_path: Optional[str] = None, notes_pages: int = 0) -> Dict:
+                 map_path: Optional[str] = None, notes_pages: int = 0,
+                 style_path: Optional[str] = None) -> Dict:
     """Builds one book. Pass `importer` + `all_trips` to reuse an already loaded feed.
     Returns a summary dict (page numbers per table etc.) for logging and tests."""
+    if style_path is not None:
+        sc.load_style(style_path)
     if not output_pdf:
         output_pdf = f"Aikataulukirja_{lang.upper()}.pdf"
 
@@ -99,8 +104,7 @@ def compile_book(gtfs_path: str = "gtfs-passenger-stops.zip", lang: str = "fi",
     compiler = TableCompiler(max_columns_per_page=renderer.columns_per_page(), lang=lang, window=importer.window,
                              station_coords=importer.station_coords)
 
-    map_file = map_path or getattr(sc, "MAP_PATH", os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "map", "map.svg"))
+    map_file = map_path if map_path is not None else sc.MAP_PATH
     has_map = bool(map_file and os.path.exists(map_file))
 
     # Compile everything first so train counts and contents are known before planning pages
@@ -263,6 +267,8 @@ def main(argv=None):
                    help="path to GTFS zip file (default: gtfs-passenger-stops.zip)")
     p.add_argument("--routes", default=ROUTES_FILE,
                    help="path to routes JSON file (default: routes.json)")
+    p.add_argument("--style", default=STYLE_FILE,
+                   help="path to style JSON file (default: style.json)")
     p.add_argument("-o", "--output", default=None,
                    help="output PDF filename or pattern (default: taskuaikataulu_{LANG}.pdf)")
     p.add_argument("--start", type=_parse_date,
@@ -289,7 +295,13 @@ def main(argv=None):
             f"[ERROR] Could not find routes file '{args.routes}'.")
         sys.exit(1)
 
+    if not os.path.exists(args.style):
+        print(
+            f"[ERROR] Could not find style file '{args.style}'.")
+        sys.exit(1)
+
     try:
+        sc.load_style(args.style)
         routes = load_routes(args.routes)
         importer = GTFSImporter(args.gtfs)
         trips = importer.load_feed(args.start, args.end)

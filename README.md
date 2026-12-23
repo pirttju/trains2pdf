@@ -12,6 +12,7 @@ Python-kirjastojen asennus ja käyttö:
 pip install -r requirements.txt
 python main.py                                   # molemmat kielet, oletuskausi
 python main.py --start 2026-12-13 --end 2027-06-27 --lang fi --outdir out
+python main.py --gtfs data/gtfs.zip --routes routes.json --style oma_tyyli.json --output aikataulu_{lang}.pdf --notes 2
 python -m pytest -q tests                        # testit
 ```
 
@@ -19,6 +20,21 @@ Ilman `--start`/`--end`-valitsimia kirja alkaa tästä päivästä (tai syöttee
 myöhemmin) ja päättyy seuraavaa aikataulumuutosta edeltävään päivään, nyt 12.12.2026 (uusi
 aikataulukausi 2027 alkaa 13.12.), joten myöhempiä päiviä ei tulosteta. Menneet päivät jätetään pois,
 jotta ne eivät näy poikkeuksina.
+
+### Komentorivivalitsimet
+
+| Valitsin                   | Oletus                                       | Kuvaus                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--gtfs POLKU`             | `gtfs-passenger-stops.zip`                   | Polku Digitrafficin GTFS-zip-tiedostoon.                                                                                                                                                                                                                                                                                                                                     |
+| `--routes POLKU`           | `routes.json` (skriptin hakemistossa)        | Polku taulukkomäärittelyjen JSON-tiedostoon.                                                                                                                                                                                                                                                                                                                                 |
+| `--style POLKU`            | `style.json` (skriptin hakemistossa)         | Polku ulkoasumäärittelyjen JSON-tiedostoon. Tiedosto voi olla täydellinen kopio tiedostosta `style.json` tai osittainen ylikirjoitus, joka yhdistetään oletustyylin päälle.                                                                                                                                                                                                  |
+| `-o`, `--output MALLI`     | `taskuaikataulu_{LANG}.pdf`                  | Tuloste-PDF:n tiedostonimi tai nimimalli. Tukee paikkamerkkejä `{lang}` (pienet kirjaimet, esim. `fi`) ja `{LANG}` (isot kirjaimet, esim. `FI`). Jos kieliä luodaan useita ilman paikkamerkkejä, tiedostopäätteen eteen lisätään `_{LANG}` (päätteeksi tulee `.pdf`, jos se puuttuu). Jos arvo sisältää hakemistopolun, sitä käytetään suoraan valitsimen `--outdir` sijaan. |
+| `--start VVVV-KK-PP`       | Automaattinen (tämä päivä tai syötteen alku) | Kirjan aikakauden ensimmäinen päivä (mukaan lukien).                                                                                                                                                                                                                                                                                                                         |
+| `--end VVVV-KK-PP`         | Automaattinen (seuraava aikataulumuutos)     | Kirjan aikakauden viimeinen päivä (mukaan lukien). Ilman valitsinta päättyy seuraavaa `calendar.txt`:n suurta aikataulunvaihdosta edeltävään päivään (enintään syötteen `feed_end_date`).                                                                                                                                                                                    |
+| `--lang KIELI [KIELI ...]` | `fi sv`                                      | Käännettävät kielet (yksi tai useampi). Sallitut arvot: `fi`, `sv`.                                                                                                                                                                                                                                                                                                          |
+| `--outdir HAKEMISTO`       | `.`                                          | Hakemisto luotaville PDF-tiedostoille (luodaan automaattisesti, jos sitä ei ole).                                                                                                                                                                                                                                                                                            |
+| `--map POLKU`              | `map.path` tyylitiedostosta (`map/map.svg`)  | Polku reittikartan SVG-tiedostoon. Ohittaa tyylitiedoston `map.path`-asetuksen; jos tiedostoa ei löydy (tai `map.path` on `null` eikä `--map`-valitsinta anneta), karttasivu jätetään pois.                                                                                                                                                                                  |
+| `--notes N`                | `0`                                          | Kirjan loppuun lisättävien viivoitettujen muistiinpanosivujen määrä.                                                                                                                                                                                                                                                                                                         |
 
 ## Kirjan rakenne
 
@@ -36,7 +52,25 @@ Sivunumerot lasketaan ennen piirtämistä, joten sisällys on kirjan alussa ja o
 
 ## Ulkoasu
 
-Ulkoasu on mitoitettu klassisen noin vuosina 1992-2014 käytössä olleen VR:n aikataulukirjan mallin mukaan. Kaikki fontit, mitat ja värit ovat tiedostossa `style_config.py`.
+Ulkoasu on mitoitettu klassisen noin vuosina 1992-2014 käytössä olleen VR:n aikataulukirjan mallin mukaan. Kaikki sivukoot (`page.width_cm`, `page.height_cm`), marginaalit, fontit, mitat, värit ja logot määritellään tiedostossa `style.json` (ladataan moduulilla `style_config.py`).
+
+Valitsimella `--style POLKU` voi ottaa käyttöön oman JSON-tyylitiedoston. Sen ei tarvitse sisältää kaikkia asetuksia: riittää, että se määrittelee vain muutettavat kohdat, jotka yhdistetään tiedoston `style.json` päälle. Suhteelliset tiedostopolut (`cover.image_path`, `map.path`, `logos.dir`, `logos.files`, `fonts.dir`, `fonts.files`) ratkaistaan sen JSON-tiedoston hakemiston suhteen, jossa ne on määritelty.
+
+Asetusten `cover.image_path`, `map.path` tai `logos.recolor` arvoksi voi asettaa `null`, jolloin kansikuva, oletuskarttasivu tai logojen uudelleenväritys kytketään pois päältä.
+
+Esimerkki osittaisesta tyylitiedostosta (`oma_tyyli.json`):
+
+```json
+{
+  "colors": {
+    "banner_bg": "#9EC5E6",
+    "cover_title_bg": "#0055A5"
+  },
+  "logos": {
+    "recolor": null
+  }
+}
+```
 
 ## Taulukon säännöt
 
@@ -53,12 +87,11 @@ Ulkoasu on mitoitettu klassisen noin vuosina 1992-2014 käytössä olleen VR:n a
 
 ## Junatyyppien tunnukset
 
-- **IC:** InterCity-symboli tiedostosta `logos/IC.svg` (Wikimedia Commons `File:InterCity.svg`). Se piirretään vektorina ja mustana (`LOGO_RECOLOR`) junanumeron
-  korkeudella peruslinjalle, myös merkkien selityksiin. Jos tiedosto puuttuu tai `svglib` ei ole asennettu, tilalla on sisäänrakennettu musta "IC"-merkki.
+- **IC:** InterCity-symboli tiedostosta `logos/IC.svg` (Wikimedia Commons `File:InterCity.svg`). Se piirretään vektorina ja yksivärisenä (`logos.recolor` tiedostossa `style.json`, oletuksena `#1A1A1A`) junanumeron korkeudella peruslinjalle, myös merkkien selityksiin. Jos tiedosto puuttuu tai `svglib` ei ole asennettu, tilalla on sisäänrakennettu musta "IC"-merkki.
 - **S ja SP:** paksulla kursiivilla.
 - **Muut tyypit** (PYO, HDM, H, R, M …): junanumeron fontilla ja samassa koossa. Jos tunnus ei mahdu kokonaan sarakkeeseen, sitä kavennetaan vaakasuunnassa, mutta korkeus pysyy samana.
 
-Omia symboleja voi lisätä kansioon `logos/` nimillä `<TYYPPI>.svg`, `.png` tai `.jpg` (esim. `S.svg`, `PYO.png`). Bittikarttakuvissa valkoinen tausta muutetaan läpinäkyväksi ja kuva rajataan. Kaikissa muodoissa värit piirretään mustina.
+Omia symboleja voi lisätä kansioon `logos/` nimillä `<TYYPPI>.svg`, `.png` tai `.jpg` (esim. `S.svg`, `PYO.png`). Bittikarttakuvissa valkoinen tausta muutetaan läpinäkyväksi ja kuva rajataan. Kaikissa muodoissa värit piirretään asetuksen `logos.recolor` mukaisena (jos `null`, alkuperäiset värit säilytetään).
 
 ## Palvelut
 

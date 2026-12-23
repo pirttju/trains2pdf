@@ -748,7 +748,7 @@ class TimetableBookRenderer:
         c.restoreState()
         return w
 
-    _logo_cache: Dict[str, object] = {}
+    _logo_cache: Dict[Tuple[str, Optional[str]], object] = {}
 
     def _type_logo(self, ttype: str):
         paths = sc.TRAIN_TYPE_LOGO_FILES.get(ttype) or []
@@ -757,18 +757,20 @@ class TimetableBookRenderer:
         path = next((p for p in paths if os.path.exists(p)), None)
         if not path:
             return None
-        if path not in self._logo_cache:
+        cache_key = (path, sc.LOGO_RECOLOR)
+        if cache_key not in self._logo_cache:
             if path.lower().endswith(".svg"):
                 from svglib.svglib import svg2rlg
                 drawing = svg2rlg(path)
                 if drawing is not None and sc.LOGO_RECOLOR:
                     _recolor_drawing(drawing, sc.HexColor(sc.LOGO_RECOLOR))
-                self._logo_cache[path] = ("svg", drawing) if drawing else None
+                self._logo_cache[cache_key] = (
+                    "svg", drawing) if drawing else None
             else:
                 from reportlab.lib.utils import ImageReader
-                self._logo_cache[path] = (
+                self._logo_cache[cache_key] = (
                     "img", ImageReader(_prepare_raster_logo(path)))
-        return self._logo_cache[path]
+        return self._logo_cache[cache_key]
 
     def _logo_width(self, logo) -> float:
         kind, obj = logo

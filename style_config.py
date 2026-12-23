@@ -1,177 +1,352 @@
 """
-style_config.py - Page geometry (23.21 x 17.46 cm), colors, fonts, and dimensions.
+style_config.py - Loads page geometry, colors, fonts, and dimensions from JSON.
 
-All sizes below were measured from the printed VR 2007 timetable booklet (a spread of
-665 x 493 pt, practically the same size as this page) so that type, row spacing, dot
-leaders and rules come out at the same scale.
+Default definitions live in `style.json`. Call `load_style(path)` (or pass `--style`
+on the CLI) to apply a custom JSON style file. Custom files may be complete copies
+of `style.json` or partial overrides merged on top of `style.json`.
 """
+import copy
+import json
 import os
-from reportlab.lib.units import cm
+from typing import Any, Dict, List, Optional
+
 from reportlab.lib.colors import HexColor
+from reportlab.lib.units import cm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 
-PAGE_WIDTH = 12.5 * cm
-PAGE_HEIGHT = 17.6 * cm
+STYLE_FILE = os.path.join(os.path.dirname(
+    os.path.abspath(__file__)), "style.json")
+ACTIVE_STYLE_FILE: Optional[str] = None
+ACTIVE_STYLE_DATA: Dict[str, Any] = {}
 
-# Margins (booklet: content starts 22.5 pt from the edge, banner top 17.3 pt from the top)
-MARGIN_LEFT = 22.5
-MARGIN_RIGHT = 22.5
-MARGIN_TOP = 17.3
-MARGIN_BOTTOM = 28.0
-
-CONTENT_WIDTH = PAGE_WIDTH - MARGIN_LEFT - MARGIN_RIGHT
-CONTENT_HEIGHT = PAGE_HEIGHT - MARGIN_TOP - MARGIN_BOTTOM
-
-# ---------------------------------------------------------------- cover page
-COVER_IMAGE_PATH = os.path.join(os.path.dirname(
-    os.path.abspath(__file__)), "images", "cover.jpg")
-COLOR_COVER_TITLE_BG = HexColor("#ED1C24")
-COLOR_COVER_TITLE = HexColor("#FFFFFF")
-COLOR_COVER_SUBTITLE = HexColor("#221F1F")
-COVER_PADDING_X = 19.0
-COVER_PADDING_Y = 9.5
-TITLE_FONT_SIZE = 19.0
-SUBTITLE_FONT_SIZE = 13.5
-
-# ---------------------------------------------------------------- map page
-MAP_PATH = os.path.join(os.path.dirname(
-    os.path.abspath(__file__)), "map", "map.svg")
-# Padding between page heading rule and black border block
-MAP_PADDING_TOP = 5.0
-MAP_BORDER_WIDTH = 0.8         # Stroke width of the black border block
-MAP_INNER_PADDING = 0.8        # Inset padding between border block and map drawing
-MAP_FIT_BORDER_TO_MAP = False  # if True, shrink border block to fit map aspect ratio
-MAP_SUBTITLE_SIZE = 8.5        # font size for subtitle
-MAP_SUBTITLE_GAP = 5.0         # gap between title and subtitle
-
-# ---------------------------------------------------------------- timetable geometry (pt)
-BANNER_HEIGHT = 19.0            # outer frame height
-BANNER_OUTER_RULE = 1.066
-BANNER_INNER_RULE = 0.533
-BANNER_NUMBER_SIZE = 13.5
-BANNER_TITLE_SIZE = 9.5
-
-# km + station name + dot leaders, up to the first train column
-STATION_COL_WIDTH = 79.6
-KM_RIGHT = 12.4                 # km figures right-aligned this far from the margin
-NAME_X = 14.5                   # station name starts this far from the margin
-TRAIN_COL_PITCH = 22.9          # train column width
-HEADER_HEIGHT = 64.5            # banner bottom -> rule above the first station row
-ROW_PITCH = 7.03                # baseline to baseline
-FIRST_BASELINE_BELOW_RULE = 6.2
-# block rule position under the previous row's baseline
-BLOCK_RULE_BELOW_BASELINE = 2.4
-# next baseline under a block rule (pitch over a rule = 8.1)
-BASELINE_BELOW_BLOCK_RULE = 5.7
-
-TEXT_SIZE = 6.3
-CLASS_SIZE = 5.3
-ICON_SIZE = 6.4
-
-# dot leaders sit on a fixed grid anchored at the right end
-DOT_PITCH = 3.99
-DOT_GAP_AFTER_NAME = 0.8
-# last leader dot this far left of the first train column
-DOT_LAST_FROM_COLUMN = 4.6
-ARRIVAL_O_AFTER_DOT = 1.8       # arrival rows: '.o' replaces the last dot
-
-RULE_BLOCK = 0.425              # rules between station blocks
-RULE_HEADER = 0.533             # rule under the column header
-RULE_TABLE_END = 1.066
-PASS_LINE_WIDTH = 0.8           # continuous "does not stop" line
-
-PAGE_NUMBER_SIZE = 8.0
-
-# Gap in points between two stacked timetables on the same page
-TABLE_STACK_GAP = 14.06
-CONTINUED_TABLE_GAP = 3.515
-
-# ---------------------------------------------------------------- other pages (booklet uses Arial)
-HEADING_SIZE = 12.0
-TOC_SIZE = 8.5
-TOC_ROW_PITCH = 13.5
-INDEX_SIZE = 7.0
-INDEX_ROW_PITCH = 7.8
-SYMBOLS_SIZE = 7.0
-
-# ---------------------------------------------------------------- notes page
-# Baseline-to-baseline distance between horizontal rules
-NOTES_LINE_PITCH = 19.0
-NOTES_LINE_WIDTH = 0.5          # Stroke width of the rules
-NOTES_GAP_TOP = 19.0            # Spacing between the heading rule and the first line
-NOTES_MARGIN_BOTTOM = 8.0       # Clearance above MARGIN_BOTTOM / page footer
-
-# ---------------------------------------------------------------- colors
-COLOR_BANNER_BG = HexColor("#F69679")        # headers
-# connection (feeder) rows: true red, not pink
-COLOR_FEEDER_RED = HexColor("#ED1C24")
-COLOR_GRID_LINE = HexColor("#221F1F")
-COLOR_LIGHT_LINE = HexColor("#D0D0D0")
-COLOR_TEXT_BLACK = HexColor("#221F1F")
-# alternating rows / heading tab (tint of the header colour)
-COLOR_TOC_TINT = HexColor("#FCE8F1")
-COLOR_WHITE = HexColor("#FFFFFF")
-# diagonal stripes behind an exception column's header
-COLOR_HATCH = HexColor("#D5D5D5")
-# grey frame around an exception column
-COLOR_EXCEPTION_OUTLINE = HexColor("#939597")
-
-# ---------------------------------------------------------------- exception columns / icons
-HATCH_SPACING = 9.6             # stripe pitch (pt, measured along x)
-HATCH_WIDTH = 3.2
-EXCEPTION_OUTLINE_WIDTH = 1.0
-EXCEPTION_INSET = 1.3           # frame inset from the column edges
-TRAIN_TYPE_SIZE = 6.3           # heavy italic train type (S, SP, IC)
-STYLED_TRAIN_TYPES = {"S", "SP", "IC"}
-# drawn as a graphic badge
-BADGE_TRAIN_TYPES = {"IC"}
-# Optional user-supplied symbol images (PNG/JPG with transparency), drawn instead of the badge
-LOGO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logos")
-# user symbols are set at the train number's cap height, on the baseline
-LOGO_HEIGHT = 4.025
-# SVG symbols: every non-white colour is drawn in this colour (None = keep)
-LOGO_RECOLOR = "#1A1A1A"
-TRAIN_TYPE_LOGO_FILES = {t: [os.path.join(LOGO_DIR, f"{t}.{ext}") for ext in ("svg", "png", "jpg", "jpeg")]
-                         for t in ("IC", "S", "SP")}   # first existing file wins (SVG = vector)
-BADGE_HEIGHT = 5.4
-BADGE_RADIUS = 1.1
-BADGE_TEXT_SIZE = 5.2
-FOOTNOTE_MARK_RADIUS = 2.8
-
-# ---------------------------------------------------------------- fonts
-_FONT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
-_FONTS = {
-    "IBMPlexSans-Text": "IBMPlexSans-Text.ttf",
-    "IBMPlexSans-Bold": "IBMPlexSans-Bold.ttf",
-    "IBMPlexSansCondensed-Text": "IBMPlexSansCondensed-Text.ttf",
-    "IBMPlexSansCondensed-Bold": "IBMPlexSansCondensed-Bold.ttf",
-    "IBMPlexSansCondensed-BoldItalic": "IBMPlexSansCondensed-BoldItalic.ttf"
-}
+_REQUIRED_SECTIONS = (
+    "page",
+    "margins",
+    "cover",
+    "map",
+    "timetable",
+    "other_pages",
+    "notes",
+    "colors",
+    "exceptions",
+    "logos",
+    "fonts",
+)
 
 
-def _register_fonts() -> bool:
+def _read_json(path: str) -> Dict[str, Any]:
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"Could not find style file '{path}'.")
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        raise ValueError(
+            f"Style file '{path}' must contain a JSON object at top level.")
+    return data
+
+
+def _resolve_path(value: Optional[str], base_dir: str) -> Optional[str]:
+    if not value:
+        return None
+    if os.path.isabs(value):
+        return value
+    return os.path.normpath(os.path.join(base_dir, value))
+
+
+def _resolve_style_paths(raw: Dict[str, Any], base_dir: str) -> Dict[str, Any]:
+    """Resolve relative asset paths against the directory of the JSON file defining them."""
+    data = copy.deepcopy(raw)
+
+    cover = data.get("cover")
+    if isinstance(cover, dict) and "image_path" in cover:
+        cover["image_path"] = _resolve_path(cover["image_path"], base_dir)
+
+    map_cfg = data.get("map")
+    if isinstance(map_cfg, dict) and "path" in map_cfg:
+        map_cfg["path"] = _resolve_path(map_cfg["path"], base_dir)
+
+    logos = data.get("logos")
+    if isinstance(logos, dict):
+        if "dir" in logos:
+            logos["dir"] = _resolve_path(logos["dir"], base_dir)
+        files = logos.get("files")
+        if isinstance(files, dict):
+            resolved_files: Dict[str, List[str]] = {}
+            for ttype, entry in files.items():
+                if isinstance(entry, str):
+                    resolved = _resolve_path(entry, base_dir)
+                    resolved_files[ttype] = [resolved] if resolved else []
+                elif isinstance(entry, list):
+                    resolved_files[ttype] = [
+                        p for p in (_resolve_path(x, base_dir) for x in entry) if p
+                    ]
+                else:
+                    raise ValueError(
+                        f"Style key 'logos.files.{ttype}' must be a path string or list of strings."
+                    )
+            logos["files"] = resolved_files
+
+    fonts = data.get("fonts")
+    if isinstance(fonts, dict):
+        has_dir = "dir" in fonts and bool(fonts["dir"])
+        if "dir" in fonts:
+            fonts["dir"] = _resolve_path(fonts["dir"], base_dir)
+        # If files are specified without a directory in the same file, resolve them
+        # relative to this JSON file so overrides do not inherit an unrelated directory.
+        files = fonts.get("files")
+        if isinstance(files, dict) and not has_dir:
+            fonts["files"] = {
+                name: _resolve_path(fn, base_dir) for name, fn in files.items()
+            }
+
+    return data
+
+
+def _deep_merge(base: Dict[str, Any], override: Dict[str, Any], prefix: str = "") -> Dict[str, Any]:
+    merged = copy.deepcopy(base)
+    for key, val in override.items():
+        path = f"{prefix}.{key}" if prefix else key
+        if key in merged and isinstance(merged[key], dict) and isinstance(val, dict):
+            merged[key] = _deep_merge(merged[key], val, path)
+        elif key in merged and isinstance(merged[key], dict) and not isinstance(val, dict):
+            raise ValueError(f"Style section '{path}' must be a JSON object.")
+        else:
+            merged[key] = copy.deepcopy(val)
+    return merged
+
+
+def _parse_hex_color(value: Any, name: str) -> HexColor:
+    if not isinstance(value, str):
+        raise ValueError(
+            f"Color '{name}' must be a hex string (e.g. '#ED1C24').")
     try:
-        for name, fn in _FONTS.items():
-            if name not in pdfmetrics.getRegisteredFontNames():
-                pdfmetrics.registerFont(
-                    TTFont(name, os.path.join(_FONT_DIR, fn)))
+        return HexColor(value)
+    except Exception as exc:
+        raise ValueError(f"Invalid hex color for '{name}': {value!r}") from exc
+
+
+def _require_section(data: Dict[str, Any], section: str) -> Dict[str, Any]:
+    val = data.get(section)
+    if not isinstance(val, dict):
+        raise ValueError(
+            f"Style is missing required object section '{section}'.")
+    return val
+
+
+def _register_fonts(font_dir: Optional[str], font_files: Dict[str, str]) -> bool:
+    if not font_files:
+        return False
+    try:
+        registered = set(pdfmetrics.getRegisteredFontNames())
+        for name, fn in font_files.items():
+            if not fn:
+                raise ValueError(f"Empty font path for '{name}'.")
+            full_path = fn if os.path.isabs(
+                fn) else os.path.join(font_dir or "", fn)
+            if name not in registered:
+                pdfmetrics.registerFont(TTFont(name, full_path))
         return True
-    except Exception as exc:  # missing/broken font files
+    except Exception as exc:
         print(
-            f"[WARN] IBM Plex Sans fonts not available ({exc}); using Helvetica.")
+            f"[WARN] Custom fonts not available ({exc}); using fallback fonts.")
         return False
 
 
-if _register_fonts():
-    FONT_BODY = "IBMPlexSans-Text"
-    FONT_BODY_BOLD = "IBMPlexSans-Bold"
-    FONT_CONDENSED = "IBMPlexSansCondensed-Text"
-    FONT_CONDENSED_BOLD = "IBMPlexSansCondensed-Bold"
-    FONT_CONDENSED_BOLD_ITALIC = "IBMPlexSansCondensed-BoldItalic"
-else:
-    FONT_BODY = "Helvetica"
-    FONT_BODY_BOLD = "Helvetica-Bold"
-    FONT_CONDENSED = "Helvetica"
-    FONT_CONDENSED_BOLD = "Helvetica-Bold"
-    FONT_CONDENSED_ITALIC = "Helvetica-BoldOblique"
+def _apply_style(data: Dict[str, Any], source_path: str) -> Dict[str, Any]:
+    for section in _REQUIRED_SECTIONS:
+        _require_section(data, section)
+
+    page = data["page"]
+    margins = data["margins"]
+    cover = data["cover"]
+    map_cfg = data["map"]
+    tt = data["timetable"]
+    other = data["other_pages"]
+    notes = data["notes"]
+    colors = data["colors"]
+    exc = data["exceptions"]
+    logos = data["logos"]
+    fonts = data["fonts"]
+
+    page_w = float(page["width_cm"]) * cm
+    page_h = float(page["height_cm"]) * cm
+    if page_w <= 0 or page_h <= 0:
+        raise ValueError(
+            "Page dimensions ('page.width_cm', 'page.height_cm') must be > 0.")
+
+    margin_left = float(margins["left"])
+    margin_right = float(margins["right"])
+    margin_top = float(margins["top"])
+    margin_bottom = float(margins["bottom"])
+    content_w = page_w - margin_left - margin_right
+    content_h = page_h - margin_top - margin_bottom
+    if content_w <= 0 or content_h <= 0:
+        raise ValueError("Margins leave no usable page content area.")
+
+    recolor = logos.get("recolor")
+    if recolor is not None:
+        _parse_hex_color(recolor, "logos.recolor")
+
+    logo_dir = logos.get("dir")
+    logo_types = logos.get("train_types", [])
+    logo_exts = logos.get("extensions", [])
+    logo_files_map: Dict[str, List[str]] = {}
+    if logo_dir:
+        for ttype in logo_types:
+            logo_files_map[ttype] = [
+                os.path.join(logo_dir, f"{ttype}.{ext}") for ext in logo_exts
+            ]
+    for ttype, paths in (logos.get("files") or {}).items():
+        if paths:
+            logo_files_map[ttype] = list(paths)
+
+    font_dir = fonts.get("dir")
+    font_files = dict(fonts.get("files") or {})
+    roles = fonts["roles"]
+    fallback = fonts["fallback"]
+    selected_fonts = roles if _register_fonts(
+        font_dir, font_files) else fallback
+
+    globals().update({
+        "ACTIVE_STYLE_FILE": source_path,
+        "ACTIVE_STYLE_DATA": copy.deepcopy(data),
+
+        # page geometry
+        "PAGE_WIDTH": page_w,
+        "PAGE_HEIGHT": page_h,
+        "MARGIN_LEFT": margin_left,
+        "MARGIN_RIGHT": margin_right,
+        "MARGIN_TOP": margin_top,
+        "MARGIN_BOTTOM": margin_bottom,
+        "CONTENT_WIDTH": content_w,
+        "CONTENT_HEIGHT": content_h,
+
+        # cover page
+        "COVER_IMAGE_PATH": cover.get("image_path"),
+        "COVER_PADDING_X": float(cover["padding_x"]),
+        "COVER_PADDING_Y": float(cover["padding_y"]),
+        "TITLE_FONT_SIZE": float(cover["title_font_size"]),
+        "SUBTITLE_FONT_SIZE": float(cover["subtitle_font_size"]),
+
+        # map page
+        "MAP_PATH": map_cfg.get("path"),
+        "MAP_PADDING_TOP": float(map_cfg["padding_top"]),
+        "MAP_PADDING_BOTTOM": float(map_cfg["padding_bottom"]),
+        "MAP_BORDER_WIDTH": float(map_cfg["border_width"]),
+        "MAP_INNER_PADDING": float(map_cfg["inner_padding"]),
+        "MAP_FIT_BORDER_TO_MAP": bool(map_cfg["fit_border_to_map"]),
+        "MAP_SUBTITLE_SIZE": float(map_cfg["subtitle_size"]),
+        "MAP_SUBTITLE_GAP": float(map_cfg["subtitle_gap"]),
+
+        # timetable geometry (pt)
+        "BANNER_HEIGHT": float(tt["banner_height"]),
+        "BANNER_OUTER_RULE": float(tt["banner_outer_rule"]),
+        "BANNER_INNER_RULE": float(tt["banner_inner_rule"]),
+        "BANNER_NUMBER_SIZE": float(tt["banner_number_size"]),
+        "BANNER_TITLE_SIZE": float(tt["banner_title_size"]),
+        "STATION_COL_WIDTH": float(tt["station_col_width"]),
+        "KM_RIGHT": float(tt["km_right"]),
+        "NAME_X": float(tt["name_x"]),
+        "TRAIN_COL_PITCH": float(tt["train_col_pitch"]),
+        "HEADER_HEIGHT": float(tt["header_height"]),
+        "ROW_PITCH": float(tt["row_pitch"]),
+        "FIRST_BASELINE_BELOW_RULE": float(tt["first_baseline_below_rule"]),
+        "BLOCK_RULE_BELOW_BASELINE": float(tt["block_rule_below_baseline"]),
+        "BASELINE_BELOW_BLOCK_RULE": float(tt["baseline_below_block_rule"]),
+        "TEXT_SIZE": float(tt["text_size"]),
+        "CLASS_SIZE": float(tt["class_size"]),
+        "ICON_SIZE": float(tt["icon_size"]),
+        "DOT_PITCH": float(tt["dot_pitch"]),
+        "DOT_GAP_AFTER_NAME": float(tt["dot_gap_after_name"]),
+        "DOT_LAST_FROM_COLUMN": float(tt["dot_last_from_column"]),
+        "ARRIVAL_O_AFTER_DOT": float(tt["arrival_o_after_dot"]),
+        "RULE_BLOCK": float(tt["rule_block"]),
+        "RULE_HEADER": float(tt["rule_header"]),
+        "RULE_TABLE_END": float(tt["rule_table_end"]),
+        "PASS_LINE_WIDTH": float(tt["pass_line_width"]),
+        "PAGE_NUMBER_SIZE": float(tt["page_number_size"]),
+        "TABLE_STACK_GAP": float(tt["table_stack_gap"]),
+        "CONTINUED_TABLE_GAP": float(tt["continued_table_gap"]),
+
+        # other pages
+        "HEADING_SIZE": float(other["heading_size"]),
+        "TOC_SIZE": float(other["toc_size"]),
+        "TOC_ROW_PITCH": float(other["toc_row_pitch"]),
+        "INDEX_SIZE": float(other["index_size"]),
+        "INDEX_ROW_PITCH": float(other["index_row_pitch"]),
+        "SYMBOLS_SIZE": float(other["symbols_size"]),
+
+        # notes page
+        "NOTES_LINE_PITCH": float(notes["line_pitch"]),
+        "NOTES_LINE_WIDTH": float(notes["line_width"]),
+        "NOTES_GAP_TOP": float(notes["gap_top"]),
+        "NOTES_MARGIN_BOTTOM": float(notes["margin_bottom"]),
+
+        # colors
+        "COLOR_COVER_TITLE_BG": _parse_hex_color(colors["cover_title_bg"], "colors.cover_title_bg"),
+        "COLOR_COVER_TITLE": _parse_hex_color(colors["cover_title"], "colors.cover_title"),
+        "COLOR_COVER_SUBTITLE": _parse_hex_color(colors["cover_subtitle"], "colors.cover_subtitle"),
+        "COLOR_BANNER_BG": _parse_hex_color(colors["banner_bg"], "colors.banner_bg"),
+        "COLOR_FEEDER_RED": _parse_hex_color(colors["feeder_red"], "colors.feeder_red"),
+        "COLOR_GRID_LINE": _parse_hex_color(colors["grid_line"], "colors.grid_line"),
+        "COLOR_LIGHT_LINE": _parse_hex_color(colors["light_line"], "colors.light_line"),
+        "COLOR_TEXT_BLACK": _parse_hex_color(colors["text_black"], "colors.text_black"),
+        "COLOR_TOC_TINT": _parse_hex_color(colors["toc_tint"], "colors.toc_tint"),
+        "COLOR_WHITE": _parse_hex_color(colors["white"], "colors.white"),
+        "COLOR_HATCH": _parse_hex_color(colors["hatch"], "colors.hatch"),
+        "COLOR_EXCEPTION_OUTLINE": _parse_hex_color(
+            colors["exception_outline"], "colors.exception_outline"
+        ),
+
+        # exception columns / badges / logos
+        "HATCH_SPACING": float(exc["hatch_spacing"]),
+        "HATCH_WIDTH": float(exc["hatch_width"]),
+        "EXCEPTION_OUTLINE_WIDTH": float(exc["outline_width"]),
+        "EXCEPTION_INSET": float(exc["inset"]),
+        "TRAIN_TYPE_SIZE": float(exc["train_type_size"]),
+        "STYLED_TRAIN_TYPES": set(exc["styled_train_types"]),
+        "BADGE_TRAIN_TYPES": set(exc["badge_train_types"]),
+        "BADGE_HEIGHT": float(exc["badge_height"]),
+        "BADGE_RADIUS": float(exc["badge_radius"]),
+        "BADGE_TEXT_SIZE": float(exc["badge_text_size"]),
+        "FOOTNOTE_MARK_RADIUS": float(exc["footnote_mark_radius"]),
+        "LOGO_DIR": logo_dir,
+        "LOGO_HEIGHT": float(logos["height"]),
+        "LOGO_RECOLOR": recolor,
+        "TRAIN_TYPE_LOGO_FILES": logo_files_map,
+
+        # fonts
+        "_FONT_DIR": font_dir,
+        "_FONTS": font_files,
+        "FONT_BODY": selected_fonts["body"],
+        "FONT_BODY_BOLD": selected_fonts["body_bold"],
+        "FONT_CONDENSED": selected_fonts["condensed"],
+        "FONT_CONDENSED_BOLD": selected_fonts["condensed_bold"],
+        "FONT_CONDENSED_BOLD_ITALIC": selected_fonts["condensed_bold_italic"],
+    })
+    return data
+
+
+def load_style(path: Optional[str] = None) -> Dict[str, Any]:
+    """Load style definitions from JSON.
+
+    When `path` is omitted or points to `STYLE_FILE`, loads `style.json`.
+    Otherwise deep-merges `path` on top of `style.json`, so custom files can
+    specify either a full style definition or only the keys they override.
+    """
+    base_abs = os.path.abspath(STYLE_FILE)
+    base_raw = _read_json(base_abs)
+    merged = _resolve_style_paths(base_raw, os.path.dirname(base_abs))
+    target_abs = os.path.abspath(path) if path else base_abs
+
+    if target_abs != base_abs:
+        override_raw = _read_json(target_abs)
+        override = _resolve_style_paths(
+            override_raw, os.path.dirname(target_abs))
+        merged = _deep_merge(merged, override)
+
+    return _apply_style(merged, target_abs)
+
+
+load_style()

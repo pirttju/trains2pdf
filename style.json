@@ -1,0 +1,147 @@
+{
+  "page": {
+    "width_cm": 12.5,
+    "height_cm": 17.6
+  },
+  "margins": {
+    "left": 22.5,
+    "right": 22.5,
+    "top": 17.3,
+    "bottom": 28.0
+  },
+  "cover": {
+    "image_path": "images/cover.jpg",
+    "padding_x": 19.0,
+    "padding_y": 9.5,
+    "title_font_size": 19.0,
+    "subtitle_font_size": 13.5
+  },
+  "map": {
+    "path": "map/map.svg",
+    "padding_top": 5.0,
+    "padding_bottom": 8.0,
+    "border_width": 0.8,
+    "inner_padding": 0.8,
+    "fit_border_to_map": false,
+    "subtitle_size": 8.5,
+    "subtitle_gap": 5.0
+  },
+  "timetable": {
+    "banner_height": 19.0,
+    "banner_outer_rule": 1.066,
+    "banner_inner_rule": 0.533,
+    "banner_number_size": 13.5,
+    "banner_title_size": 9.5,
+    "station_col_width": 79.6,
+    "km_right": 12.4,
+    "name_x": 14.5,
+    "train_col_pitch": 22.9,
+    "header_height": 64.5,
+    "row_pitch": 7.03,
+    "first_baseline_below_rule": 6.2,
+    "block_rule_below_baseline": 2.4,
+    "baseline_below_block_rule": 5.7,
+    "text_size": 6.3,
+    "class_size": 5.3,
+    "icon_size": 6.4,
+    "dot_pitch": 3.99,
+    "dot_gap_after_name": 0.8,
+    "dot_last_from_column": 4.6,
+    "arrival_o_after_dot": 1.8,
+    "rule_block": 0.425,
+    "rule_header": 0.533,
+    "rule_table_end": 1.066,
+    "pass_line_width": 0.8,
+    "page_number_size": 8.0,
+    "table_stack_gap": 14.06,
+    "continued_table_gap": 3.515
+  },
+  "other_pages": {
+    "heading_size": 12.0,
+    "toc_size": 8.5,
+    "toc_row_pitch": 13.5,
+    "index_size": 7.0,
+    "index_row_pitch": 7.8,
+    "symbols_size": 7.0
+  },
+  "notes": {
+    "line_pitch": 19.0,
+    "line_width": 0.5,
+    "gap_top": 19.0,
+    "margin_bottom": 8.0
+  },
+  "colors": {
+    "cover_title_bg": "#ED1C24",
+    "cover_title": "#FFFFFF",
+    "cover_subtitle": "#221F1F",
+    "banner_bg": "#F69679",
+    "feeder_red": "#ED1C24",
+    "grid_line": "#221F1F",
+    "light_line": "#D0D0D0",
+    "text_black": "#221F1F",
+    "toc_tint": "#FCE8F1",
+    "white": "#FFFFFF",
+    "hatch": "#D5D5D5",
+    "exception_outline": "#939597"
+  },
+  "exceptions": {
+    "hatch_spacing": 9.6,
+    "hatch_width": 3.2,
+    "outline_width": 1.0,
+    "inset": 1.3,
+    "train_type_size": 6.3,
+    "styled_train_types": [
+      "S",
+      "SP",
+      "IC"
+    ],
+    "badge_train_types": [
+      "IC"
+    ],
+    "badge_height": 5.4,
+    "badge_radius": 1.1,
+    "badge_text_size": 5.2,
+    "footnote_mark_radius": 2.8
+  },
+  "logos": {
+    "dir": "logos",
+    "height": 4.025,
+    "recolor": "#1A1A1A",
+    "train_types": [
+      "IC",
+      "S",
+      "SP"
+    ],
+    "extensions": [
+      "svg",
+      "png",
+      "jpg",
+      "jpeg"
+    ],
+    "files": {}
+  },
+  "fonts": {
+    "dir": "fonts",
+    "files": {
+      "IBMPlexSans-Text": "IBMPlexSans-Text.ttf",
+      "IBMPlexSans-Bold": "IBMPlexSans-Bold.ttf",
+      "IBMPlexSansCondensed-Text": "IBMPlexSansCondensed-Text.ttf",
+      "IBMPlexSansCondensed-Bold": "IBMPlexSansCondensed-Bold.ttf",
+      "IBMPlexSansCondensed-BoldItalic": "IBMPlexSansCondensed-BoldItalic.ttf"
+    },
+    "roles": {
+      "body": "IBMPlexSans-Text",
+      "body_bold": "IBMPlexSans-Bold",
+      "condensed": "IBMPlexSansCondensed-Text",
+      "condensed_bold": "IBMPlexSansCondensed-Bold",
+      "condensed_bold_italic": "IBMPlexSansCondensed-BoldItalic"
+    },
+    "fallback": {
+      "body": "Helvetica",
+      "body_bold": "Helvetica-Bold",
+      "condensed": "Helvetica",
+      "condensed_bold": "Helvetica-Bold",
+      "condensed_bold_italic": "Helvetica-BoldOblique"
+    }
+  }
+}
