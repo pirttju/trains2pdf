@@ -82,9 +82,13 @@
     "toc_tint": "#FCE8F1",
     "white": "#FFFFFF",
     "hatch": "#D5D5D5",
-    "exception_outline": "#939597"
+    "exception_outline": "#939597",
+    "footnote_mark_bg": "#221F1F",
+    "footnote_mark_text": "#FFFFFF",
+    "footnote_line": "#221F1F"
   },
   "exceptions": {
+    "show_hatch": true,
     "hatch_spacing": 9.6,
     "hatch_width": 3.2,
     "outline_width": 1.0,
@@ -101,7 +105,15 @@
     "badge_height": 5.4,
     "badge_radius": 1.1,
     "badge_text_size": 5.2,
-    "footnote_mark_radius": 2.8
+    "footnote_mark_radius": 2.8,
+    "footnote_style": "circle",
+    "footnote_square_size": 5.4,
+    "footnote_time_gap": 1.4,
+    "footnote_line_style": "none",
+    "footnote_line_width": 0.65,
+    "footnote_line_amplitude": 1.1,
+    "footnote_line_wavelength": 8.0,
+    "footnote_line_inset": 0.0
   },
   "logos": {
     "dir": "logos",

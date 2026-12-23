@@ -188,6 +188,39 @@ def _apply_style(data: Dict[str, Any], source_path: str) -> Dict[str, Any]:
     if recolor is not None:
         _parse_hex_color(recolor, "logos.recolor")
 
+    footnote_style = exc["footnote_style"]
+    if footnote_style not in ("circle", "square"):
+        raise ValueError(
+            f"Style key 'exceptions.footnote_style' must be 'circle' or 'square', got {footnote_style!r}."
+        )
+    footnote_line_style = exc["footnote_line_style"]
+    if footnote_line_style not in ("none", "wavy", "curved"):
+        raise ValueError(
+            "Style key 'exceptions.footnote_line_style' must be 'none', 'wavy', or 'curved', "
+            f"got {footnote_line_style!r}."
+        )
+    footnote_square_size = float(exc["footnote_square_size"])
+    if footnote_square_size <= 0:
+        raise ValueError(
+            "Style key 'exceptions.footnote_square_size' must be > 0.")
+    footnote_time_gap = float(exc["footnote_time_gap"])
+    if footnote_time_gap < 0:
+        raise ValueError(
+            "Style key 'exceptions.footnote_time_gap' must be >= 0.")
+    footnote_line_width = float(exc["footnote_line_width"])
+    if footnote_line_width <= 0:
+        raise ValueError(
+            "Style key 'exceptions.footnote_line_width' must be > 0.")
+    footnote_line_amplitude = float(exc["footnote_line_amplitude"])
+    if footnote_line_amplitude < 0:
+        raise ValueError(
+            "Style key 'exceptions.footnote_line_amplitude' must be >= 0.")
+    footnote_line_wavelength = float(exc["footnote_line_wavelength"])
+    if footnote_line_wavelength <= 0:
+        raise ValueError(
+            "Style key 'exceptions.footnote_line_wavelength' must be > 0.")
+    footnote_line_inset = float(exc["footnote_line_inset"])
+
     logo_dir = logos.get("dir")
     logo_types = logos.get("train_types", [])
     logo_exts = logos.get("extensions", [])
@@ -298,8 +331,18 @@ def _apply_style(data: Dict[str, Any], source_path: str) -> Dict[str, Any]:
         "COLOR_EXCEPTION_OUTLINE": _parse_hex_color(
             colors["exception_outline"], "colors.exception_outline"
         ),
+        "COLOR_FOOTNOTE_MARK_BG": _parse_hex_color(
+            colors["footnote_mark_bg"], "colors.footnote_mark_bg"
+        ),
+        "COLOR_FOOTNOTE_MARK_TEXT": _parse_hex_color(
+            colors["footnote_mark_text"], "colors.footnote_mark_text"
+        ),
+        "COLOR_FOOTNOTE_LINE": _parse_hex_color(
+            colors["footnote_line"], "colors.footnote_line"
+        ),
 
         # exception columns / badges / logos
+        "SHOW_HATCH": bool(exc["show_hatch"]),
         "HATCH_SPACING": float(exc["hatch_spacing"]),
         "HATCH_WIDTH": float(exc["hatch_width"]),
         "EXCEPTION_OUTLINE_WIDTH": float(exc["outline_width"]),
@@ -311,6 +354,14 @@ def _apply_style(data: Dict[str, Any], source_path: str) -> Dict[str, Any]:
         "BADGE_RADIUS": float(exc["badge_radius"]),
         "BADGE_TEXT_SIZE": float(exc["badge_text_size"]),
         "FOOTNOTE_MARK_RADIUS": float(exc["footnote_mark_radius"]),
+        "FOOTNOTE_STYLE": footnote_style,
+        "FOOTNOTE_SQUARE_SIZE": footnote_square_size,
+        "FOOTNOTE_TIME_GAP": footnote_time_gap,
+        "FOOTNOTE_LINE_STYLE": footnote_line_style,
+        "FOOTNOTE_LINE_WIDTH": footnote_line_width,
+        "FOOTNOTE_LINE_AMPLITUDE": footnote_line_amplitude,
+        "FOOTNOTE_LINE_WAVELENGTH": footnote_line_wavelength,
+        "FOOTNOTE_LINE_INSET": footnote_line_inset,
         "LOGO_DIR": logo_dir,
         "LOGO_HEIGHT": float(logos["height"]),
         "LOGO_RECOLOR": recolor,

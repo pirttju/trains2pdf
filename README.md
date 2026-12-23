@@ -4,7 +4,7 @@ Tekee rautateiden kaukoliikenteen aikataulukirjat (PDF, suomi ja ruotsi) Digitra
 
 ## Käyttö
 
-Ohjelmassa käytetään IBM Plex Sans -fonttia (https://www.ibm.com/plex/). Lataa fontit @ibm/plex-sans ja @ibm/plex-sans-condensed (https://github.com/IBM/plex/releases), ja sijoita .ttf tiedostot ./fonts hakemistoon.
+Ohjelmassa käytetään IBM Plex Sans -fonttia (https://www.ibm.com/plex/). Lataa fontit `@ibm/plex-sans` ja `@ibm/plex-sans-condensed` (https://github.com/IBM/plex/releases), ja sijoita `.ttf`-tiedostot `./fonts`-hakemistoon.
 
 Python-kirjastojen asennus ja käyttö:
 
@@ -17,9 +17,8 @@ python -m pytest -q tests                        # testit
 ```
 
 Ilman `--start`/`--end`-valitsimia kirja alkaa tästä päivästä (tai syötteen alusta, jos se on
-myöhemmin) ja päättyy seuraavaa aikataulumuutosta edeltävään päivään, nyt 12.12.2026 (uusi
-aikataulukausi 2027 alkaa 13.12.), joten myöhempiä päiviä ei tulosteta. Menneet päivät jätetään pois,
-jotta ne eivät näy poikkeuksina.
+myöhemmin) ja päättyy seuraavaa aikataulumuutosta edeltävään päivään, joten myöhempiä päiviä ei
+tulosteta. Menneet päivät jätetään pois, jotta ne eivät näy poikkeuksina.
 
 ### Komentorivivalitsimet
 
@@ -52,13 +51,32 @@ Sivunumerot lasketaan ennen piirtämistä, joten sisällys on kirjan alussa ja o
 
 ## Ulkoasu
 
-Ulkoasu on mitoitettu klassisen noin vuosina 1992-2014 käytössä olleen VR:n aikataulukirjan mallin mukaan. Kaikki sivukoot (`page.width_cm`, `page.height_cm`), marginaalit, fontit, mitat, värit ja logot määritellään tiedostossa `style.json` (ladataan moduulilla `style_config.py`).
+Ulkoasu on mitoitettu klassisen noin vuosina 1992-2014 käytössä olleen VR:n aikataulukirjan mallin mukaan. Kaikki sivukoot (`page.width_cm`, `page.height_cm`), marginaalit, fontit, mitat, värit, logot ja alaviitemerkinnät määritellään tiedostossa `style.json` (ladataan moduulilla `style_config.py`).
 
 Valitsimella `--style POLKU` voi ottaa käyttöön oman JSON-tyylitiedoston. Sen ei tarvitse sisältää kaikkia asetuksia: riittää, että se määrittelee vain muutettavat kohdat, jotka yhdistetään tiedoston `style.json` päälle. Suhteelliset tiedostopolut (`cover.image_path`, `map.path`, `logos.dir`, `logos.files`, `fonts.dir`, `fonts.files`) ratkaistaan sen JSON-tiedoston hakemiston suhteen, jossa ne on määritelty.
 
 Asetusten `cover.image_path`, `map.path` tai `logos.recolor` arvoksi voi asettaa `null`, jolloin kansikuva, oletuskarttasivu tai logojen uudelleenväritys kytketään pois päältä.
 
-Esimerkki osittaisesta tyylitiedostosta (`oma_tyyli.json`):
+### Alaviitemerkintöjen tyyli
+
+Oletuksena alaviitemerkit piirretään punareunaisina ympyröinä (`"circle"`). Vaihtoehtona on perinteinen aikataulukirjojen tyyli: tummat neliöt valkoisella tekstillä (`"square"`) sekä sarakkeen vasenta reunaa pitkin kulkeva aalto- tai kaariviiva junan ensimmäisen ja viimeisen aikarivin merkintöjen välillä.
+
+| Asetus                                | Arvot / Oletus                          | Kuvaus                                                                                                                                                    |
+| ------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exceptions.footnote_style`           | `"circle"` (oletus), `"square"`         | Alaviitemerkin muoto otsikossa, taulukon alaviiteluettelossa, merkkien selityksissä ja sarakkeen reunamerkinnöissä.                                       |
+| `exceptions.footnote_square_size`     | `5.4`                                   | Neliömerkin sivun pituus pisteinä (pt).                                                                                                                   |
+| `exceptions.footnote_line_style`      | `"none"` (oletus), `"wavy"`, `"curved"` | Junasarakkeen vasempaan reunaan piirrettävä viiva ensimmäisen ja viimeisen aikarivin välille (`wavy` = aaltoviiva, `curved` = vasemmalle kaartuva kaari). |
+| `exceptions.footnote_line_width`      | `0.65`                                  | Viivan paksuus pisteinä (pt).                                                                                                                             |
+| `exceptions.footnote_line_amplitude`  | `1.1`                                   | Aallon tai kaaren vaakasuuntainen poikkeama pisteinä (pt).                                                                                                |
+| `exceptions.footnote_line_wavelength` | `8.0`                                   | Yhden täyden aallon likimääräinen korkeus pisteinä (`wavy`-tilassa).                                                                                      |
+| `exceptions.footnote_line_inset`      | `0.0`                                   | Viivan ja reunamerkintöjen vaakasiirto sarakkeen vasemmasta reunasta (pt).                                                                                |
+| `colors.footnote_mark_bg`             | `"#221F1F"`                             | Neliömerkin taustaväri.                                                                                                                                   |
+| `colors.footnote_mark_text`           | `"#FFFFFF"`                             | Neliömerkin tekstiväri.                                                                                                                                   |
+| `colors.footnote_line`                | `"#221F1F"`                             | Aalto- tai kaariviivan väri.                                                                                                                              |
+
+### Esimerkki osittaisesta tyylitiedostosta
+
+`oma_tyyli.json`:
 
 ```json
 {
@@ -66,10 +84,20 @@ Esimerkki osittaisesta tyylitiedostosta (`oma_tyyli.json`):
     "banner_bg": "#9EC5E6",
     "cover_title_bg": "#0055A5"
   },
+  "exceptions": {
+    "footnote_style": "square",
+    "footnote_line_style": "wavy"
+  },
   "logos": {
     "recolor": null
   }
 }
+```
+
+Käyttö:
+
+```bash
+python main.py --style oma_tyyli.json
 ```
 
 ## Taulukon säännöt

@@ -2,6 +2,7 @@ from table_compiler import CompiledColumn
 from models import RouteDefinition, ServiceType
 import style_config as sc
 from typing import List, Dict, Tuple, Optional
+import math
 import os
 from svglib.svglib import svg2rlg
 from reportlab.lib.units import cm
@@ -612,14 +613,18 @@ class TimetableBookRenderer:
 
             return bottom
 
-        red_key = self.t["marks_legend"][-1][0] if self.t["marks_legend"] else None
+        marks_items = [
+            item for item in self.t["marks_legend"]
+            if item[0] != "__hatch__" or getattr(sc, "SHOW_HATCH", True)
+        ]
+        red_key = marks_items[-1][0] if marks_items else None
 
         blocks = [
             {"title": self.t["operating_days"], "items": self.t["days_legend"],
                 "key_dx": 20, "boxed": True, "width": 115.0},
             {"title": self.t["train_types"], "items": self.t["types_legend"], "key_dx": 28,
                 "boxed": True, "styled_keys": True, "width": 115.0, "box_w": 100.0},
-            {"title": self.t["timetable_marks"], "items": self.t["marks_legend"],
+            {"title": self.t["timetable_marks"], "items": marks_items,
                 "key_dx": 34, "red_key": red_key, "width": 230.0},
             {"title": self.t["services"], "items": self.t["services_legend"],
                 "key_dx": 13, "width": 115.0},
@@ -697,8 +702,45 @@ class TimetableBookRenderer:
         c.drawString(tx, bottom + 6.0, title)
         return bottom
 
+    def _footnote_mark_width(self) -> float:
+        if getattr(sc, "FOOTNOTE_STYLE", "circle") == "square":
+            return getattr(sc, "FOOTNOTE_SQUARE_SIZE", sc.FOOTNOTE_MARK_RADIUS * 2)
+        return sc.FOOTNOTE_MARK_RADIUS * 2
+
+    def _footnote_gutter_width(self) -> float:
+        """Horizontal space reserved on the left of each train column when using square marks."""
+        if getattr(sc, "FOOTNOTE_STYLE", "circle") == "square":
+            sq = getattr(sc, "FOOTNOTE_SQUARE_SIZE",
+                         sc.FOOTNOTE_MARK_RADIUS * 2)
+            gap = getattr(sc, "FOOTNOTE_TIME_GAP", 1.4)
+            return sq + gap
+        return 0.0
+
+    def _show_header_footnote_mark(self) -> bool:
+        """Show the footnote mark in the column header unless inline column marks replace it."""
+        return (
+            getattr(sc, "FOOTNOTE_STYLE", "circle") != "square"
+            or getattr(sc, "FOOTNOTE_LINE_STYLE", "none") == "none"
+        )
+
     def _draw_footnote_mark(self, cx: float, cy: float, letter: str):
         c = self.pdf
+        if getattr(sc, "FOOTNOTE_STYLE", "circle") == "square":
+            size = getattr(sc, "FOOTNOTE_SQUARE_SIZE",
+                           sc.FOOTNOTE_MARK_RADIUS * 2)
+            bg = getattr(sc, "COLOR_FOOTNOTE_MARK_BG", sc.COLOR_TEXT_BLACK)
+            fg = getattr(sc, "COLOR_FOOTNOTE_MARK_TEXT", sc.COLOR_WHITE)
+            c.saveState()
+            c.setFillColor(bg)
+            c.rect(cx - size / 2, cy - size / 2, size, size, fill=1, stroke=0)
+            c.setFillColor(fg)
+            fs = self._fit_font(
+                letter, sc.FONT_CONDENSED_BOLD, size * 0.82, max(1.0, size - 0.8), min_size=3.0
+            )
+            c.setFont(sc.FONT_CONDENSED_BOLD, fs)
+            c.drawCentredString(cx, cy - fs * 0.35, letter)
+            c.restoreState()
+            return
         c.setStrokeColor(sc.COLOR_FEEDER_RED)
         c.setFillColor(sc.COLOR_WHITE)
         c.setLineWidth(0.5)
@@ -706,6 +748,49 @@ class TimetableBookRenderer:
         c.setFillColor(sc.COLOR_FEEDER_RED)
         c.setFont(sc.FONT_CONDENSED_BOLD, 4.9)
         c.drawCentredString(cx, cy - 1.7, letter)
+
+    def _draw_footnote_line(self, x: float, y_top: float, y_bot: float, line_style: str):
+        """Draw a vertical wavy or curved line connecting two footnote marks on a column."""
+        span = y_top - y_bot
+        if span <= 0 or line_style == "none":
+            return
+        c = self.pdf
+        amp = getattr(sc, "FOOTNOTE_LINE_AMPLITUDE", 1.1)
+        wavelength = max(1.0, getattr(sc, "FOOTNOTE_LINE_WAVELENGTH", 8.0))
+        color = getattr(sc, "COLOR_FOOTNOTE_LINE", sc.COLOR_TEXT_BLACK)
+        lw = getattr(sc, "FOOTNOTE_LINE_WIDTH", 0.65)
+        h = (4.0 / 3.0) * amp
+
+        c.saveState()
+        c.setStrokeColor(color)
+        c.setLineWidth(lw)
+        c.setLineCap(1)
+        c.setLineJoin(1)
+        p = c.beginPath()
+        p.moveTo(x, y_top)
+        if line_style == "curved":
+            p.curveTo(
+                x - h, y_top - span * 0.25,
+                x - h, y_bot + span * 0.25,
+                x, y_bot,
+            )
+        else:  # "wavy"
+            k = 4.0 / (3.0 * math.pi)
+            n_half = max(1, round(span / (wavelength / 2.0)))
+            seg_h = span / n_half
+            y0 = y_top
+            side = -1.0  # bow left first
+            for _ in range(n_half):
+                y1 = y0 - seg_h
+                p.curveTo(
+                    x + side * h, y0 - seg_h * k,
+                    x + side * h, y1 + seg_h * k,
+                    x, y1,
+                )
+                y0 = y1
+                side = -side
+        c.drawPath(p, stroke=1, fill=0)
+        c.restoreState()
 
     def _draw_hatch(self, x0: float, y0: float, x1: float, y1: float):
         c = self.pdf
@@ -724,6 +809,8 @@ class TimetableBookRenderer:
         c.restoreState()
 
     def _draw_exception_frame(self, col_x: float, col_w: float, top: float, hatch_bottom: float, bottom: float):
+        if not getattr(sc, "SHOW_HATCH", True):
+            return
         c = self.pdf
         x0, x1 = col_x + sc.EXCEPTION_INSET, col_x + col_w - sc.EXCEPTION_INSET
         self._draw_hatch(x0, hatch_bottom, x1, top)
@@ -892,7 +979,7 @@ class TimetableBookRenderer:
         if not columns:
             return 26.0
         icon_sz = getattr(sc, "ICON_SIZE", 5.4)
-        fn_r = getattr(sc, "FOOTNOTE_MARK_RADIUS", 2.8)
+        fn_h = self._footnote_mark_width()
         max_icon_lines = max(
             (sum(1 for line in ICON_LINES if any(
                 svc in col.trip.services for svc in line)) for col in columns),
@@ -900,8 +987,8 @@ class TimetableBookRenderer:
         )
         lowest_depth = (21.6 + max_icon_lines * icon_sz +
                         (max_icon_lines - 1) * 1.2) if max_icon_lines > 0 else 20.8
-        if any(col.note for col in columns):
-            lowest_depth += 1.2 + 2 * fn_r
+        if self._show_header_footnote_mark() and any(col.note for col in columns):
+            lowest_depth += 1.2 + fn_h
         return max(26.0, lowest_depth + 3.0)
 
     def compute_table_height(self, route: RouteDefinition, columns: List[CompiledColumn],
@@ -921,7 +1008,7 @@ class TimetableBookRenderer:
                 unique_notes.append(col.note)
 
         if unique_notes:
-            max_w = sc.CONTENT_WIDTH - (2 * sc.FOOTNOTE_MARK_RADIUS + 2.2)
+            max_w = sc.CONTENT_WIDTH - (self._footnote_mark_width() + 2.2)
             total_lines = sum(len(self._wrap_footnote(n, max_w))
                               for n in unique_notes)
             min_fy = (table_bottom - 9.5) - (total_lines - 1) * 8.0
@@ -964,7 +1051,12 @@ class TimetableBookRenderer:
         x_right = sc.PAGE_WIDTH - sc.MARGIN_RIGHT
         first_col_x = x0 + sc.STATION_COL_WIDTH
         col_w = sc.TRAIN_COL_PITCH
+        gutter = self._footnote_gutter_width()
+        text_col_w = max(1.0, col_w - gutter)
         fs = sc.TEXT_SIZE
+
+        def col_cx(n: int) -> float:
+            return first_col_x + n * col_w + gutter + text_col_w / 2
 
         if show_banner:
             title_text = route_title + \
@@ -1004,7 +1096,7 @@ class TimetableBookRenderer:
 
         # ---- column headers
         icon_sz = getattr(sc, "ICON_SIZE", 5.4)
-        fn_r = getattr(sc, "FOOTNOTE_MARK_RADIUS", 2.8)
+        fn_h = self._footnote_mark_width()
         max_icon_lines = max(
             (sum(1 for line in ICON_LINES if any(
                 svc in col.trip.services for svc in line)) for col in columns),
@@ -1012,19 +1104,19 @@ class TimetableBookRenderer:
         )
         lowest_icon_depth = (21.6 + max_icon_lines * icon_sz +
                              (max_icon_lines - 1) * 1.2) if max_icon_lines > 0 else 20.8
-        fn_cy = banner_bottom - (lowest_icon_depth + 1.2 + fn_r)
+        fn_cy = banner_bottom - (lowest_icon_depth + 1.2 + fn_h / 2)
 
         for n, col in enumerate(columns):
             trip = col.trip
-            cx = first_col_x + n * col_w + col_w / 2
+            cx = col_cx(n)
             c.setFillColor(sc.COLOR_TEXT_BLACK)
             dfs = self._fit_font(
-                col.days_str, sc.FONT_CONDENSED_BOLD, fs, col_w - 1)
+                col.days_str, sc.FONT_CONDENSED_BOLD, fs, text_col_w - 1)
             c.setFont(sc.FONT_CONDENSED_BOLD, dfs)
             c.drawCentredString(cx, banner_bottom - 5.5, col.days_str)
 
             self._draw_train_label(
-                cx, banner_bottom - 13.5, trip.train_type, trip.train_number, col_w - 2.4)
+                cx, banner_bottom - 13.5, trip.train_type, trip.train_number, text_col_w - 1.0)
 
             parts = trip.train_class.value.split()
             cw = sum(c.stringWidth(p_, sc.FONT_CONDENSED, sc.CLASS_SIZE)
@@ -1048,7 +1140,7 @@ class TimetableBookRenderer:
                     ix += icon_width(svc, icon_sz) + 1.3
                 iy -= icon_sz + 1.2
 
-            if n in note_letter:
+            if self._show_header_footnote_mark() and n in note_letter:
                 self._draw_footnote_mark(cx, fn_cy, note_letter[n])
 
         c.setFillColor(sc.COLOR_TEXT_BLACK)
@@ -1093,12 +1185,11 @@ class TimetableBookRenderer:
                 if val and val != "|":
                     if val == ":":
                         c.setFont(sc.FONT_CONDENSED_BOLD, fs + 1.2)
-                        c.drawCentredString(
-                            first_col_x + n * col_w + col_w / 2, y, ":")
+                        c.drawCentredString(col_cx(n), y, ":")
                         c.setFont(font, fs)
                     else:
                         c.drawCentredString(
-                            first_col_x + n * col_w + col_w / 2, y, self._display_time(val))
+                            col_cx(n), y, self._display_time(val))
 
         # ---- continuous pass-through lines
         c.setStrokeColor(sc.COLOR_TEXT_BLACK)
@@ -1112,7 +1203,7 @@ class TimetableBookRenderer:
                     below = next((passing[j] for j in range(
                         i + 1, len(rows)) if not rows[j].is_connection), False)
                     passing[i] = above and below
-            cx = first_col_x + n * col_w + col_w / 2
+            cx = col_cx(n)
             i = 0
             while i < len(rows):
                 if passing[i]:
@@ -1133,19 +1224,56 @@ class TimetableBookRenderer:
         c.setLineWidth(sc.RULE_TABLE_END)
         c.line(x0, table_bottom, x_right, table_bottom)
 
+        # ---- footnote span marks & curved line near the train times
+        line_style = getattr(sc, "FOOTNOTE_LINE_STYLE", "none")
+        if line_style != "none":
+            line_inset = getattr(sc, "FOOTNOTE_LINE_INSET", 0.0)
+            amp = getattr(sc, "FOOTNOTE_LINE_AMPLITUDE", 1.1)
+            gap = getattr(sc, "FOOTNOTE_TIME_GAP", 1.4)
+            mark_w = self._footnote_mark_width()
+            half_extent = max(mark_w / 2, amp)
+            for n, col in enumerate(columns):
+                if n not in note_letter:
+                    continue
+                timed_rows = [
+                    s_idx for s_idx, row_cfg in enumerate(rows)
+                    if not row_cfg.is_connection
+                    and col.times.get(s_idx, "") not in ("", "|", ":")
+                ]
+                if not timed_rows:
+                    continue
+                col_x = first_col_x + n * col_w
+                cx = col_cx(n)
+                max_time_w = max(
+                    (c.stringWidth(self._display_time(col.times[s_idx]), sc.FONT_CONDENSED_BOLD, fs)
+                     for s_idx in timed_rows),
+                    default=0.0,
+                )
+                time_left = cx - max_time_w / 2
+                lx = time_left - gap - mark_w / 2 + line_inset
+                lx = max(col_x + half_extent,
+                         min(col_x + col_w - half_extent, lx))
+                cy_top = baselines[timed_rows[0]] + fs * 0.35
+                cy_bot = baselines[timed_rows[-1]] + fs * 0.35
+                if len(timed_rows) >= 2:
+                    self._draw_footnote_line(lx, cy_top, cy_bot, line_style)
+                self._draw_footnote_mark(lx, cy_top, note_letter[n])
+                if len(timed_rows) >= 2:
+                    self._draw_footnote_mark(lx, cy_bot, note_letter[n])
+
         # ---- footnotes under the table
         top_fy = table_bottom - 9.5
         fx, fy = x0, top_fy
         min_fy = top_fy
-        max_w = sc.CONTENT_WIDTH - (2 * sc.FOOTNOTE_MARK_RADIUS + 2.2)
-        text_x = fx + 2 * sc.FOOTNOTE_MARK_RADIUS + 2.2
+        mark_w = self._footnote_mark_width()
+        max_w = sc.CONTENT_WIDTH - (mark_w + 2.2)
+        text_x = fx + mark_w + 2.2
 
         for letter, segs in footnotes:
             lines = self._wrap_footnote(segs, max_w)
             for line_idx, line in enumerate(lines):
                 if line_idx == 0:
-                    self._draw_footnote_mark(
-                        fx + sc.FOOTNOTE_MARK_RADIUS, fy + 2.1, letter)
+                    self._draw_footnote_mark(fx + mark_w / 2, fy + 2.1, letter)
                 tx = text_x
                 c.setFillColor(sc.COLOR_TEXT_BLACK)
                 for text, bold in line:
