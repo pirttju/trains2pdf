@@ -55,7 +55,7 @@ I18N = {
             ("o", "= tuloaika asemalle"),
             ("__note__", "= poikkeavat kulkupäivät, katso alaviite"),
             ("__hatch__", "= ei kulje koko aikataulukauden"),
-            ("punainen", "= jatkoyhteys tai vaihtojuna"),
+            ("kursivoitu", "= jatkoyhteys tai vaihtojuna"),
         ],
         "services_legend": [
             (ServiceType.SLEEPER, "= makuuvaunu"),

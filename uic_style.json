@@ -71,21 +71,21 @@
     "margin_bottom": 8.0
   },
   "colors": {
-    "cover_title_bg": "#ED1C24",
+    "cover_title_bg": "#1E3A8A",
     "cover_title": "#FFFFFF",
-    "cover_subtitle": "#221F1F",
-    "banner_bg": "#F69679",
-    "feeder_red": "#ED1C24",
-    "grid_line": "#221F1F",
+    "cover_subtitle": "#1F2937",
+    "banner_bg": "#8EC5FF",
+    "feeder_red": "#3B82F6",
+    "grid_line": "#4B5563",
     "light_line": "#D0D0D0",
-    "text_black": "#221F1F",
-    "toc_tint": "#FCE8F1",
+    "text_black": "#1F2937",
+    "toc_tint": "#BFDBFE",
     "white": "#FFFFFF",
     "hatch": "#D5D5D5",
-    "exception_outline": "#939597",
-    "footnote_mark_bg": "#221F1F",
+    "exception_outline": "#9CA3AF",
+    "footnote_mark_bg": "#1F2937",
     "footnote_mark_text": "#FFFFFF",
-    "footnote_line": "#221F1F"
+    "footnote_line": "#1F2937"
   },
   "exceptions": {
     "show_hatch": false,
@@ -94,16 +94,14 @@
     "outline_width": 1.0,
     "inset": 1.3,
     "train_type_size": 6.3,
-    "styled_train_types": [
-      "S",
-      "SP",
-      "IC"
-    ],
+    "styled_train_types": [],
     "badge_train_types": [
-      "IC"
+      "IC",
+      "S",
+      "SP"
     ],
     "badge_height": 5.4,
-    "badge_radius": 1.1,
+    "badge_radius": 0.9,
     "badge_text_size": 5.2,
     "footnote_mark_radius": 2.8,
     "footnote_style": "square",
@@ -118,12 +116,8 @@
   "logos": {
     "dir": "logos",
     "height": 4.025,
-    "recolor": "#1A1A1A",
-    "train_types": [
-      "IC",
-      "S",
-      "SP"
-    ],
+    "recolor": "#202020",
+    "train_types": [],
     "extensions": [
       "svg",
       "png",
